@@ -53,35 +53,25 @@
   .legend .sw{width:30px;height:11px}
   .legend .ends{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-soft);margin-top:4px}
 
-  /* 카카오 CustomOverlay 로 그리는 말풍선과 툴팁 */
-  .kpop{
-    position:relative;width:260px;background:#fff;border-radius:11px;padding:13px 15px 12px;
-    box-shadow:0 10px 28px -10px rgba(22,36,59,.5);font-family:inherit;
-  }
-  .kpop::after{
-    content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;
-    border:7px solid transparent;border-bottom:0;border-top-color:#fff;
-  }
-  .kpop .x{position:absolute;top:6px;right:9px;border:0;background:none;font-size:18px;line-height:1;color:var(--ink-soft);cursor:pointer;padding:2px}
-  .kpop h4{margin:0 22px 6px 0;font-size:15px;font-weight:800;letter-spacing:-.01em}
-  .kpop .big{font-size:18px;font-weight:800;color:var(--accent);margin:0 0 7px}
-  .kpop table{border-collapse:collapse;font-size:12px}
-  .kpop td{padding:2px 0}
-  .kpop td:first-child{color:var(--ink-soft);padding-right:14px}
-  .kpop .more{border-top:1px dashed var(--line);margin-top:9px;padding-top:8px}
-  .kpop .more .mt{font-size:11px;font-weight:700;color:var(--ink-soft);margin-bottom:5px}
-  .kpop .more ul{list-style:none;margin:0;padding:0;max-height:132px;overflow:auto;font-size:11.5px}
-  .kpop .more li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
-  .kpop .more li b{font-weight:700}
-  .tip{font-size:11.5px;font-weight:700;background:var(--ink);color:#f7f4ec;padding:3px 7px;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap}
-
-  .sdkerr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px}
-  .sdkerr div{max-width:420px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;font-size:13px;line-height:1.6;color:var(--ink)}
-  .sdkerr b{color:var(--accent)}
+  .kk-pop{position:relative;background:#fff;border-radius:11px;padding:12px 14px 11px;min-width:210px;max-width:260px;
+    box-shadow:0 8px 24px -8px rgba(22,36,59,.5);border:1px solid var(--line);bottom:14px}
+  .kk-pop::after{content:"";position:absolute;left:50%;bottom:-7px;width:12px;height:12px;background:#fff;
+    border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}
+  .kk-pop .x{position:absolute;top:6px;right:9px;border:0;background:transparent;font-size:18px;line-height:1;color:var(--ink-soft);cursor:pointer}
+  .kk-pop h4{margin:0 16px 6px 0;font-size:15px;font-weight:800;letter-spacing:-.01em}
+  .kk-pop .big{font-size:18px;font-weight:800;color:var(--accent);margin:0 0 7px}
+  .kk-pop table{border-collapse:collapse;font-size:12px}
+  .kk-pop td{padding:2px 0}
+  .kk-pop td:first-child{color:var(--ink-soft);padding-right:14px}
+  .tip{font-size:11.5px;font-weight:700;background:var(--ink);color:#f7f4ec;padding:3px 7px;border-radius:6px;
+    box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap;bottom:14px;position:relative;pointer-events:none}
+  #err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;
+    padding:30px;z-index:900;font-size:14px;color:var(--ink-soft);line-height:1.6}
 </style>
 </head>
 <body>
 <div id="map"></div>
+<div id="err"></div>
 
 <div class="panel">
   <div class="kicker">REAL-TRADE MAP</div>
@@ -120,8 +110,7 @@
   <div class="ends"><span id="leglo"></span><span id="leghi"></span></div>
 </div>
 
-<!-- 카카오 JavaScript 키는 build_kakao_map.py 가 채운다. 키의 SDK 도메인에 이 페이지 주소가 등록돼 있어야 지도가 뜬다 -->
-<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=__KAKAO_JS_API_KEY__&libraries=clusterer&autoload=false"></script>
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=__KAKAO_JS_KEY__&libraries=clusterer"></script>
 <script>
 /* ==== DATA START (build_kakao_map.py 가 이 구간을 교체) ==== */
 const DATA = [
@@ -136,14 +125,12 @@ const DATA = [
 ];
 const GUS = ["강남구","송파구"];
 const YMS = ["2026-03","2026-04"];
-const DEFAULT_YM = "all";
 /* ==== DATA END ==== */
 
 const PALETTE = ["#3b6ea5","#6fa8c7","#f2c14e","#e8833a","#cf4d3a"];
 const fmtMan = v => v>=10000 ? (v/10000).toFixed(v%10000?1:0)+"억" : v.toLocaleString()+"만";
 let MODE = "ppy";           // 'ppy' | 'amt'
 const val = d => MODE==="ppy" ? d.ppy : d.amt;
-const valTxt = d => MODE==="ppy" ? d.ppy.toLocaleString()+"만/평" : fmtMan(d.amt);
 
 // 모드별 분위 임계값(전체 데이터 기준 고정 색상 스케일)
 function quantiles(mode){
@@ -152,174 +139,155 @@ function quantiles(mode){
   return [q(.2),q(.4),q(.6),q(.8)];
 }
 const THRESH = {ppy:quantiles("ppy"), amt:quantiles("amt")};
-function colorOf(d){
+function colorIdx(d){
   const t=THRESH[MODE], v=val(d);
   let i=0; while(i<t.length && v>t[i]) i++;
-  return PALETTE[i];
+  return i;
 }
 
-function sdkFail(){
-  // 지도가 없으면 패널과 범례는 쓸 데가 없고 안내문을 가리므로 숨긴다
-  document.querySelectorAll(".panel,.legend").forEach(el=>el.style.display="none");
-  const why = location.protocol==="file:"
-    ? `파일로 직접 연 페이지에서는 카카오 지도가 뜨지 않습니다. SDK 도메인에 등록한 주소(예: GitHub Pages)에서 여세요.`
-    : `카카오 디벨로퍼스에서 이 앱의 카카오맵 사용 설정이 켜져 있는지, JavaScript 키의 SDK 도메인에
-       <b>${location.origin}</b> 이 등록돼 있는지 확인하세요.`;
-  document.getElementById("map").innerHTML =
-    `<div class="sdkerr"><div><b>카카오 지도를 불러오지 못했습니다.</b><br>${why}</div></div>`;
+function popupHtml(d){
+  return `<div class="kk-pop">
+    <button class="x" id="popx" aria-label="닫기">&times;</button>
+    <h4>${d.apt}</h4>
+    <div class="big">${MODE==="ppy"? d.ppy.toLocaleString()+"만/평" : fmtMan(d.amt)+"원"}</div>
+    <table>
+      <tr><td>평당가</td><td>${d.ppy.toLocaleString()} 만원</td></tr>
+      <tr><td>총액</td><td>${d.amt.toLocaleString()} 만원</td></tr>
+      <tr><td>전용</td><td>${d.ar}㎡ · ${d.py}평</td></tr>
+      <tr><td>층 / 준공</td><td>${d.fl}층 · ${d.by}년</td></tr>
+      <tr><td>위치</td><td>${d.gu} ${d.dong}</td></tr>
+      <tr><td>거래일</td><td>${d.date}</td></tr>
+    </table>
+  </div>`;
 }
 
-function init(){
-  const map = new kakao.maps.Map(document.getElementById("map"),{
-    center:new kakao.maps.LatLng(37.50,127.05), level:6
+function fail(msg){
+  const e=document.getElementById("err");
+  e.style.display="flex"; e.textContent=msg;
+}
+if(typeof kakao==="undefined" || !kakao.maps || !kakao.maps.MarkerClusterer){
+  fail("카카오 지도 SDK를 불러오지 못했습니다. 카카오 개발자 콘솔의 플랫폼 Web 도메인에 이 페이지 주소가 등록되어 있는지 확인하세요.");
+  throw new Error("kakao sdk unavailable");
+}
+
+const map = new kakao.maps.Map(document.getElementById("map"),{
+  center:new kakao.maps.LatLng(37.50,127.05), level:6
+});
+map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+
+// 분위 5색 원형 마커 이미지(SVG data URI) — 모드와 무관하게 5개만 생성해 재사용
+const IMGS = PALETTE.map(c=>{
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"><circle cx="9" cy="9" r="7.2" fill="${c}" fill-opacity=".92" stroke="#fff" stroke-width="1.6"/></svg>`;
+  return new kakao.maps.MarkerImage("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg),
+    new kakao.maps.Size(18,18),{offset:new kakao.maps.Point(9,9)});
+});
+
+const clusterer = new kakao.maps.MarkerClusterer({
+  map:map, averageCenter:true, minLevel:4, gridSize:48, disableClickZoom:false,
+  calculator:[10,100,500],
+  styles:[30,36,42,50].map(s=>({
+    width:s+"px", height:s+"px", borderRadius:"50%", background:"rgba(184,80,58,.88)",
+    color:"#fff", border:"2px solid #fff", boxShadow:"0 2px 8px rgba(0,0,0,.35)",
+    textAlign:"center", fontWeight:"700", fontSize:"12px", lineHeight:(s-4)+"px"
+  }))
+});
+
+// 마커는 DATA 당 한 번만 생성하고, 필터/모드 변경 때는 이미지와 포함 여부만 바꾼다
+const tipOv = new kakao.maps.CustomOverlay({yAnchor:1, zIndex:20, clickable:false});
+const popOv = new kakao.maps.CustomOverlay({yAnchor:1, zIndex:30});
+function closePop(){ popOv.setMap(null); }
+
+const MARKERS = DATA.map(d=>{
+  const pos = new kakao.maps.LatLng(d.lat,d.lng);
+  const m = new kakao.maps.Marker({position:pos, image:IMGS[0]});
+  kakao.maps.event.addListener(m,"mouseover",()=>{
+    tipOv.setContent(`<div class="tip">${d.apt} · ${MODE==="ppy"? d.ppy.toLocaleString()+"만/평" : fmtMan(d.amt)}</div>`);
+    tipOv.setPosition(pos); tipOv.setMap(map);
   });
-  map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
-
-  const bubble = (w,fs) => ({width:w+"px",height:w+"px",lineHeight:w+"px",fontSize:fs+"px",
-    background:"rgba(22,36,59,.82)",color:"#f7f4ec",textAlign:"center",fontWeight:"800",
-    borderRadius:"50%",border:"2px solid rgba(255,255,255,.9)",boxShadow:"0 2px 8px rgba(0,0,0,.25)"});
-  const cluster = new kakao.maps.MarkerClusterer({
-    map, averageCenter:true, minLevel:4, gridSize:48,
-    calculator:[10,50,100], styles:[bubble(32,12),bubble(38,12),bubble(46,13),bubble(54,14)]
+  kakao.maps.event.addListener(m,"mouseout",()=>tipOv.setMap(null));
+  kakao.maps.event.addListener(m,"click",()=>{
+    tipOv.setMap(null);
+    popOv.setContent(popupHtml(d)); popOv.setPosition(pos); popOv.setMap(map);
+    const x=document.getElementById("popx"); if(x) x.onclick=closePop;
   });
+  return m;
+});
+kakao.maps.event.addListener(map,"click",closePop);
 
-  // 색상별 원형 마커 이미지(SVG) 캐시
-  const IMG = {};
-  function markerImage(c){
-    if(!IMG[c]){
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"><defs><filter id="s" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-opacity=".3"/></filter></defs><circle cx="9" cy="9" r="6.6" fill="${c}" fill-opacity=".92" stroke="#fff" stroke-width="1.6" filter="url(#s)"/></svg>`;
-      IMG[c] = new kakao.maps.MarkerImage(
-        "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg),
-        new kakao.maps.Size(18,18), {offset:new kakao.maps.Point(9,9)});
-    }
-    return IMG[c];
+function render(){
+  const gu = document.getElementById("gu").value;
+  const ym = document.getElementById("ym").value;
+  const minp = +document.getElementById("minp").value;
+  clusterer.clear(); closePop(); tipOv.setMap(null);
+  const shown=[]; const markers=[];
+  for(let i=0;i<DATA.length;i++){
+    const d=DATA[i];
+    if(gu!=="all" && d.gu!==gu) continue;
+    if(ym!=="all" && d.ym!==ym) continue;
+    if(val(d) < minp) continue;
+    shown.push(d);
+    MARKERS[i].setImage(IMGS[colorIdx(d)]);
+    markers.push(MARKERS[i]);
   }
+  clusterer.addMarkers(markers);
 
-  const tip = new kakao.maps.CustomOverlay({yAnchor:1.9, zIndex:4});
-  const pop = new kakao.maps.CustomOverlay({yAnchor:1, zIndex:5, clickable:true});
-  kakao.maps.event.addListener(map,"click",()=>pop.setMap(null));
+  document.getElementById("cnt").textContent = shown.length.toLocaleString();
+  const vals = shown.map(val).sort((a,b)=>a-b);
+  const med = vals.length ? vals[Math.floor(vals.length/2)] : null;
+  document.getElementById("med").textContent = med==null? "-"
+      : (MODE==="ppy" ? med.toLocaleString() : fmtMan(med));
+  document.getElementById("medl").textContent = MODE==="ppy"? "중앙 평당가(만원)" : "중앙 총액";
+}
 
-  // 같은 지번에 거래가 겹치면 말풍선 아래에 그 지번의 다른 거래를 함께 보여준다
-  function popupEl(d, same){
-    const el = document.createElement("div");
-    el.className = "kpop";
-    const others = same.filter(x=>x!==d).sort((a,b)=>b.date.localeCompare(a.date));
-    el.innerHTML = `<button class="x" aria-label="닫기">×</button>
-      <h4>${d.apt}</h4>
-      <div class="big">${MODE==="ppy"? d.ppy.toLocaleString()+"만/평" : fmtMan(d.amt)+"원"}</div>
-      <table>
-        <tr><td>평당가</td><td>${d.ppy.toLocaleString()} 만원</td></tr>
-        <tr><td>총액</td><td>${d.amt.toLocaleString()} 만원</td></tr>
-        <tr><td>전용</td><td>${d.ar}㎡ · ${d.py}평</td></tr>
-        <tr><td>층 / 준공</td><td>${d.fl}층 · ${d.by}년</td></tr>
-        <tr><td>위치</td><td>${d.gu} ${d.dong}</td></tr>
-        <tr><td>거래일</td><td>${d.date}</td></tr>
-      </table>` + (others.length ? `
-      <div class="more"><div class="mt">같은 지번 거래 ${others.length}건 더</div><ul>${
-        others.map(o=>`<li><span>${o.date.slice(5)} ${o.py}평 ${o.fl}층</span><b>${valTxt(o)}</b></li>`).join("")
-      }</ul></div>` : "");
-    el.querySelector(".x").onclick = ()=>pop.setMap(null);
-    // 말풍선 안을 누르거나 스크롤해도 지도가 움직이거나 닫히지 않게 막는다
-    ["mousedown","touchstart","wheel","click"].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation()));
-    return el;
-  }
+function syncSlider(){
+  let mx=0; for(const d of DATA){ const v=val(d); if(v>mx) mx=v; }
+  const step = MODE==="ppy"? 100 : 5000;
+  const s = document.getElementById("minp");
+  s.max = Math.ceil(mx/step)*step; s.step = step; s.value = 0;
+  updateMinLbl();
+}
+function updateMinLbl(){
+  const v=+document.getElementById("minp").value;
+  document.getElementById("minlbl").textContent =
+    v===0 ? "전체" : "≥ " + (MODE==="ppy"? v.toLocaleString()+"만/평" : fmtMan(v));
+}
+function drawLegend(){
+  document.getElementById("legt").textContent = MODE==="ppy"? "평당가 (만원)" : "총액";
+  document.getElementById("legscale").innerHTML =
+    PALETTE.map(c=>`<span class="sw" style="background:${c}"></span>`).join("");
+  let lo=Infinity, hi=-Infinity;
+  for(const d of DATA){ const v=val(d); if(v<lo) lo=v; if(v>hi) hi=v; }
+  document.getElementById("leglo").textContent = MODE==="ppy"? lo.toLocaleString() : fmtMan(lo);
+  document.getElementById("leghi").textContent = MODE==="ppy"? hi.toLocaleString() : fmtMan(hi);
+}
 
-  function render(){
-    const gu = document.getElementById("gu").value;
-    const ym = document.getElementById("ym").value;
-    const minp = +document.getElementById("minp").value;
-    pop.setMap(null); tip.setMap(null);
-    cluster.clear();
-    const shown=[]; const byPt=new Map();
-    for(const d of DATA){
-      if(gu!=="all" && d.gu!==gu) continue;
-      if(ym!=="all" && d.ym!==ym) continue;
-      if(val(d) < minp) continue;
-      shown.push(d);
-      const k=d.lat+","+d.lng;
-      if(!byPt.has(k)) byPt.set(k,[]);
-      byPt.get(k).push(d);
-    }
-    const markers = shown.map(d=>{
-      const pos = new kakao.maps.LatLng(d.lat,d.lng);
-      const m = new kakao.maps.Marker({position:pos, image:markerImage(colorOf(d))});
-      kakao.maps.event.addListener(m,"mouseover",()=>{
-        tip.setContent(`<div class="tip">${d.apt} · ${valTxt(d)}</div>`);
-        tip.setPosition(pos); tip.setMap(map);
-      });
-      kakao.maps.event.addListener(m,"mouseout",()=>tip.setMap(null));
-      kakao.maps.event.addListener(m,"click",()=>{
-        tip.setMap(null);
-        pop.setContent(popupEl(d, byPt.get(d.lat+","+d.lng)));
-        pop.setPosition(pos); pop.setMap(map);
-      });
-      return m;
-    });
-    cluster.addMarkers(markers);
+// 제목 + 컨트롤 채우기
+document.getElementById("title").textContent =
+  (GUS.length===1 ? GUS[0] : GUS.length+"개 구") + " 아파트 실거래가";
 
-    document.getElementById("cnt").textContent = shown.length.toLocaleString();
-    const vals = shown.map(val).sort((a,b)=>a-b);
-    const med = vals.length ? vals[Math.floor(vals.length/2)] : null;
-    document.getElementById("med").textContent = med==null? "-"
-        : (MODE==="ppy" ? med.toLocaleString() : fmtMan(med));
-    document.getElementById("medl").textContent = MODE==="ppy"? "중앙 평당가(만원)" : "중앙 총액";
-  }
+const guSel=document.getElementById("gu");
+guSel.innerHTML = `<option value="all">전체</option>` + GUS.map(g=>`<option value="${g}">${g}</option>`).join("");
+guSel.onchange = render;
 
-  function syncSlider(){
-    const arr = DATA.map(val);
-    const mx = Math.max(...arr);
-    const step = MODE==="ppy"? 100 : 5000;
-    const s = document.getElementById("minp");
-    s.max = Math.ceil(mx/step)*step; s.step = step; s.value = 0;
-    updateMinLbl();
-  }
-  function updateMinLbl(){
-    const v=+document.getElementById("minp").value;
-    document.getElementById("minlbl").textContent =
-      v===0 ? "전체" : "≥ " + (MODE==="ppy"? v.toLocaleString()+"만/평" : fmtMan(v));
-  }
-  function drawLegend(){
-    document.getElementById("legt").textContent = MODE==="ppy"? "평당가 (만원)" : "총액";
-    document.getElementById("legscale").innerHTML =
-      PALETTE.map(c=>`<span class="sw" style="background:${c}"></span>`).join("");
-    const lo = Math.min(...DATA.map(val));
-    const hi = Math.max(...DATA.map(val));
-    document.getElementById("leglo").textContent = MODE==="ppy"? lo.toLocaleString() : fmtMan(lo);
-    document.getElementById("leghi").textContent = MODE==="ppy"? hi.toLocaleString() : fmtMan(hi);
-  }
+const ymSel=document.getElementById("ym");
+ymSel.innerHTML = `<option value="all">전체</option>` + YMS.map(y=>`<option value="${y}">${y}</option>`).join("");
+ymSel.onchange = render;
 
-  // 제목 + 컨트롤 채우기
-  document.getElementById("title").textContent =
-    (GUS.length===1 ? GUS[0] : GUS.length+"개 구") + " 아파트 실거래가";
-
-  const guSel=document.getElementById("gu");
-  guSel.innerHTML = `<option value="all">전체</option>` + GUS.map(g=>`<option value="${g}">${g}</option>`).join("");
-  guSel.onchange = render;
-
-  const ymSel=document.getElementById("ym");
-  ymSel.innerHTML = `<option value="all">전체</option>` + YMS.map(y=>`<option value="${y}">${y}</option>`).join("");
-  ymSel.value = YMS.includes(DEFAULT_YM) ? DEFAULT_YM : "all";
-  ymSel.onchange = render;
-
-  document.getElementById("seg").addEventListener("click",e=>{
-    const b=e.target.closest("button"); if(!b) return;
-    MODE=b.dataset.mode;
-    [...document.querySelectorAll("#seg button")].forEach(x=>x.classList.toggle("on",x===b));
-    syncSlider(); drawLegend(); render();
-  });
-  document.getElementById("minp").addEventListener("input",()=>{updateMinLbl();render();});
-
-  // 초기화
+document.getElementById("seg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  MODE=b.dataset.mode;
+  [...document.querySelectorAll("#seg button")].forEach(x=>x.classList.toggle("on",x===b));
   syncSlider(); drawLegend(); render();
-  if(DATA.length){
-    const b = new kakao.maps.LatLngBounds();
-    DATA.forEach(d=>b.extend(new kakao.maps.LatLng(d.lat,d.lng)));
-    map.setBounds(b, 60, 60, 60, 60);
-  }
-}
+});
+document.getElementById("minp").addEventListener("input",()=>{updateMinLbl();render();});
 
-if(window.kakao && kakao.maps && kakao.maps.load) kakao.maps.load(init);
-else sdkFail();
+// 초기화
+syncSlider(); drawLegend(); render();
+if(DATA.length){
+  const b=new kakao.maps.LatLngBounds();
+  for(const d of DATA) b.extend(new kakao.maps.LatLng(d.lat,d.lng));
+  map.setBounds(b,60,60,60,60);
+}
 </script>
 </body>
 </html>
