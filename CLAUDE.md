@@ -10,7 +10,6 @@
 - `build_map.py` : 지도 생성 진입점(MAP_ENGINE으로 엔진 선택)
 - `build_kakao_map.py` / `kakao_map.html` : 카카오 지도 JS SDK + MarkerClusterer. 템플릿 DATA/GUS/YMS와 앱키 자리(`__KAKAO_JS_KEY__`)를 치환. 키는 `KAKAO_JS_API_KEY`, 없으면 오류 종료
 - `build_leaflet_map.py` / `leaflet_map.html` : 템플릿 DATA/GUS/YMS 치환 → 산출 HTML
-- `build_kakao_map.py` / `kakao_map.html` : 카카오맵 판. DATA/GUS/YMS/DEFAULT_YM과 JavaScript 키를 채운다. `MAP_IN`(입력, 기본 out/trades.json), `MAP_YM`(처음 고를 달, 기본 마지막 달)
 - `report_stats.py` : `data/trades.json` → 월간 리포트용 구별 통계 `out/report/stats.json`. 숫자는 전부 여기서 계산(기본 달은 데이터 마지막 달의 전달, 마지막 달은 신고 중인 잠정치)
 - `build_report.py` : 통계 + 해설(`data/report/YYYY-MM.json`) → 리포트 HTML. `--strict`는 해설에 통계에 없는 금액, 비율, 건수나 금지 문장부호가 있으면 실패
 - `.claude/workflows/monthly-report.js` : 월간 리포트 워크플로(`/monthly-report`). 통계 계산 1 + 구별 초안 3 + 구별 반박 검증 3 + 발행 1, 에이전트 8개
